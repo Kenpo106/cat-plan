@@ -12,7 +12,7 @@ const addMonths=(s,m)=>{if(!s||!m)return'';const d=new Date(s+'T00:00'),day=d.ge
 const daysTo=s=>Math.round((new Date(s+'T00:00')-new Date(todayS()+'T00:00'))/864e5);
 /* 成貓一般參考體重（公斤），僅供參考 */
 const BR=[['米克斯（混種）',3,5.5],['玳瑁貓（毛色，用一般家貓範圍）',3,5.5],['英國短毛貓',4,8],['美國短毛貓',3.5,7],['蘇格蘭摺耳貓',2.7,6],['布偶貓',4.5,9],['波斯貓',3,5.5],['異國短毛貓（加菲貓）',3,6],['曼赤肯（短腿貓）',2.2,4],['緬因貓',4.5,11],['俄羅斯藍貓',3,5.5],['暹羅貓',2.5,5.5],['孟加拉貓',3.5,7],['阿比西尼亞貓',3,5],['挪威森林貓',4,9],['伯曼貓',3,6],['喜馬拉雅貓',3,5.5],['德文捲毛貓',2.5,4.5],['斯芬克斯（無毛貓）',3,5.5],['土耳其安哥拉貓',2.5,5],['其他',0,0]];
-const AMT=['整罐','半罐','幾口','沒吃'],LIKE=['愛吃','可以','不愛','不吃'],ADD=['益生菌','磷蝦油'],CAT=['食物','砂','用品','醫療','其他'];
+const AMT=['整罐','半罐','幾口','沒吃'],LIKE=['愛吃','可以','不愛','不吃'],ADD=['益生菌','磷蝦油'],CAT=['食物','砂','用品','醫療','美容','其他'];
 const KIND=['疫苗','體內驅蟲','體外驅蟲','其他'],EVERY=[['1 個月',1],['3 個月',3],['半年',6],['1 年',12],['不重複',0]];
 const S={cats:[],w:[],c:[],m:[],r:[]};
 let tab='w',sheet=null,lastDel=null,toastTimer=0,cur=null;
@@ -101,22 +101,26 @@ function viewC(){
  <div class="cards">${cards.map(c=>{const x=c.xs[0];return`<button type="button" class="card" data-k="c" data-id="${esc(x.id)}"><b>${esc(c.name)}</b>${hearts(Math.round(c.score))}<small>${c.xs.length>1?'記了 '+c.xs.length+' 次 · ':''}${esc(x.like||'未評')}${x.amt?' · '+esc(x.amt):''}</small></button>`}).join('')}</div>`;
 }
 const paid=x=>num(x.price)-num(x.disc);
-const CATC={食物:'var(--c)',砂:'var(--w)',用品:'var(--m)',醫療:'var(--teal)',其他:'var(--gray)'};
+const CATC={食物:'var(--c)',砂:'var(--w)',用品:'var(--m)',醫療:'var(--teal)',美容:'#d9a5a0',其他:'var(--gray)'};
+const mRow=x=>`<button type="button" class="row" data-k="m" data-id="${esc(x.id)}"><div class="main"><div class="t">${esc(x.item)}</div><div class="s"><span class="tag">${esc(x.cat||'其他')}</span>${x.d?esc(md(x.d)):`<span class="tag todo">待補日期</span>${esc(x.hint||'')}`}${x.note?' — '+esc(x.note):''}</div></div><div class="amt">${money(paid(x))}${num(x.disc)?`<s>${money(num(x.price))}</s>`:''}</div></button>`;
 function viewM(){
- const l=mine('m');if(!l.length)return'<p class="empty">還沒有花費紀錄，按上面的「花費」開始記。</p>';
- const mon={};l.forEach(x=>{const k=(x.d||'').slice(0,7);(mon[k]=mon[k]||[]).push(x)});
+ const all=mine('m');if(!all.length)return'<p class="empty">還沒有花費紀錄，按上面的「花費」開始記。</p>';
+ const l=all.filter(x=>x.d),todo=all.filter(x=>!x.d),todoSum=todo.reduce((a,x)=>a+paid(x),0);
+ const mon={};l.forEach(x=>{const k=x.d.slice(0,7);(mon[k]=mon[k]||[]).push(x)});
  const keys=Object.keys(mon).sort().reverse(),tot=k=>mon[k].reduce((a,x)=>a+paid(x),0);
- const ml=k=>k?(+k.slice(5,7))+' 月':'未填日期';
- if(!isChart())return modeBar()+keys.map(k=>`<h3>${esc(ml(k))} · 共 ${money(tot(k))}</h3>${mon[k].sort((a,b)=>(b.d||'').localeCompare(a.d||'')).map(x=>`<button type="button" class="row" data-k="m" data-id="${esc(x.id)}"><div class="main"><div class="t">${esc(x.item)}</div><div class="s"><span class="tag">${esc(x.cat||'其他')}</span>${esc(md(x.d))}${x.note?' — '+esc(x.note):''}</div></div><div class="amt">${money(paid(x))}${num(x.disc)?`<s>${money(num(x.price))}</s>`:''}</div></button>`).join('')}`).join('');
- const sel=keys.includes(mSel)?mSel:keys[0],six=keys.slice(0,6).reverse(),mx=Math.max(...six.map(tot),1);
+ const ml=k=>(k.slice(0,4)!==String(new Date().getFullYear())?k.slice(2,4)+'年':'')+(+k.slice(5,7))+' 月';
+ const todoBox=todo.length?`<button type="button" class="todo-box" data-mode="list"><b>${todo.length} 筆待補日期</b><span>共 ${money(todoSum)}，點這裡到列表補上</span></button>`:'';
+ if(!isChart())return modeBar()+(todo.length?`<h3>待補日期 · ${todo.length} 筆 · 共 ${money(todoSum)}</h3><p class="hint">點一筆就能補日期。</p>${todo.map(mRow).join('')}`:'')+keys.map(k=>`<h3>${esc(ml(k))} · 共 ${money(tot(k))}</h3>${mon[k].sort((a,b)=>b.d.localeCompare(a.d)).map(mRow).join('')}`).join('');
+ if(!keys.length)return modeBar()+todoBox;
+ const sel=keys.includes(mSel)?mSel:keys[0],bars=keys.slice(0,12).reverse(),mx=Math.max(...bars.map(tot),1);
  const i=keys.indexOf(sel),prev=keys[i+1],diff=prev?tot(sel)-tot(prev):null;
  const parts=CAT.map(k=>{const v=mon[sel].filter(x=>(x.cat||'其他')===k).reduce((a,x)=>a+paid(x),0);return{label:k,v,color:CATC[k],show:money(v)}});
  const saved=mon[sel].reduce((a,x)=>a+num(x.disc),0);
- return modeBar()+`<div class="big"><b style="color:var(--m)">${money(tot(sel))}</b><span>${esc(ml(sel))}花費${diff!=null?` · 比上個月${diff>=0?'多':'少'} ${money(Math.abs(diff))}`:''}</span></div>
+ return modeBar()+todoBox+`<div class="big"><b style="color:var(--m)">${money(tot(sel))}</b><span>${esc(ml(sel))}花費${diff!=null?` · 比上個月${diff>=0?'多':'少'} ${money(Math.abs(diff))}`:''}</span></div>
  ${saved?`<p class="range">這個月折扣省了 <b>${money(saved)}</b></p>`:''}
- <div class="vbars">${six.map(k=>`<button type="button" data-month="${esc(k)}" aria-pressed="${k===sel}"><em>${money(tot(k))}</em><div><i style="height:${Math.max(4,tot(k)/mx*100)}%"></i></div><span>${esc(ml(k))}</span></button>`).join('')}</div>
- <p class="range" style="text-align:center">點長條可以切換月份，明細在「列表」</p>
- <div class="split">${donut(parts,esc(ml(sel)),'分類')}${legend(parts)}</div>`;
+ <div class="vbars" id="vbars">${bars.map(k=>`<button type="button" data-month="${esc(k)}" aria-pressed="${k===sel}"><em>${money(tot(k))}</em><div><i style="height:${Math.max(4,tot(k)/mx*100)}%"></i></div><span>${esc(ml(k))}</span></button>`).join('')}</div>
+ <p class="range" style="text-align:center">點長條可以切換月份（可左右滑），明細在「列表」</p>
+ <div class="split">${donut(parts,ml(sel),'分類')}${legend(parts)}</div>`;
 }
 function viewR(){
  const l=mine('r').sort((a,b)=>(a.next||'9').localeCompare(b.next||'9'));
@@ -133,6 +137,7 @@ function render(){
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
  $('#view').innerHTML=({w:viewW,c:viewC,m:viewM,r:viewR})[tab]();
  if(tab==='w')drawChart();
+ const vb=$('#vbars');if(vb)vb.scrollLeft=vb.scrollWidth;
 }
 
 /* ---------- sheet forms ---------- */
@@ -149,7 +154,8 @@ function formHTML(k,v){
  if(k==='m')return`<label class="l">品項<input name="item" value="${esc(v.item||'')}" placeholder="例如 木薯砂 ×2" autocomplete="off"></label>
  <fieldset><legend>分類</legend>${opts('cat',CAT,v.cat||'食物')}</fieldset>
  <div class="two"><label class="l">金額<input type="number" name="price" inputmode="decimal" min="0" value="${esc(v.price??'')}" placeholder="原價"></label><label class="l">折扣<input type="number" name="disc" inputmode="decimal" min="0" value="${esc(v.disc||'')}" placeholder="沒有可空白"></label></div>
- <div class="two"><label class="l">日期<input type="date" name="d" value="${esc(v.d||'')}"></label><label class="l">備註<input name="note" value="${esc(v.note||'')}"></label></div>`;
+ <div class="two"><label class="l">日期<input type="date" name="d" value="${esc(v.d||'')}"></label><label class="l">備註<input name="note" value="${esc(v.note||'')}"></label></div>
+ ${v.d?'':`<p class="hint">不知道日期可以先空著，會放在「待補日期」。${v.hint?esc(v.hint):''}</p>${(v.sug||[]).length?`<div class="chips">${v.sug.map(x=>`<button type="button" class="chip" data-sug="${esc(x)}">用 ${esc(x.replace(/-/g,'/'))}</button>`).join('')}</div>`:''}`}`;
  if(k==='r')return`<fieldset><legend>類型</legend>${opts('kind',KIND,v.kind||'疫苗')}</fieldset>
  <label class="l">名稱<input name="name" value="${esc(v.name||'')}" placeholder="例如 三合一疫苗" autocomplete="off"></label>
  <fieldset><legend>多久一次</legend>${opts('every',EVERY,v.every??12)}</fieldset>
@@ -184,7 +190,7 @@ function readForm(){
 function clean(k,o){
  if(k==='w'){const kg=num(o.kg);if(!o.d)return'請填日期';if(!(kg>0&&kg<30))return'請填體重（公斤）';return{d:o.d,t:o.t||'',kg:Math.round(kg*100)/100}}
  if(k==='c'){if(!o.name)return'請填品牌口味';return{d:o.d||'',name:o.name,amt:o.amt||'',like:o.like||'',add:o.add||[],note:o.note||''}}
- if(k==='m'){if(!o.item)return'請填品項';if(!(num(o.price)>0))return'請填金額';if(!o.d)return'請填日期';return{d:o.d,item:o.item,cat:o.cat||'其他',price:num(o.price),disc:num(o.disc),note:o.note||''}}
+ if(k==='m'){if(!o.item)return'請填品項';if(!(num(o.price)>0))return'請填金額';return{d:o.d||'',item:o.item,cat:o.cat||'其他',price:num(o.price),disc:num(o.disc),note:o.note||''}}
  if(k==='r'){if(!o.name&&!o.kind)return'請填名稱';const every=num(o.every);return{kind:o.kind||'其他',name:o.name||'',every,last:o.last||'',next:o.next||addMonths(o.last,every),note:o.note||''}}
  return{name:o.name||'',bday:o.bday||'',breed:o.breed||''};
 }
@@ -193,7 +199,7 @@ function save(e){
  e.preventDefault();if(!sheet||sheet.k==='set')return;const{k,id}=sheet,r=clean(k,readForm());
  if(typeof r==='string'){$('#err').textContent=r;return}
  if(k==='p'){const old=S.cats.find(x=>x.id===id);r.n=old?.n??(S.cats.length?Date.now():0);const isNew=sheet.isNew;closeSheet();put('cats',id,r);if(isNew)setCur(id)}
- else{const old=id&&S[k].find(x=>x.id===id);r.pet=old?.pet||curId();if(k==='c')r.n=old?.n??Date.now();closeSheet();put(k,id||newId(),r);if(tab!==k){tab=k;render()}}
+ else{const old=id&&S[k].find(x=>x.id===id);r.pet=old?.pet||curId();if(k==='m'&&!r.d&&old){if(old.hint)r.hint=old.hint;if(old.sug)r.sug=old.sug}if(k==='c')r.n=old?.n??Date.now();closeSheet();put(k,id||newId(),r);if(tab!==k){tab=k;render()}}
  toast('已儲存');
 }
 function doneR(){
@@ -332,6 +338,7 @@ document.addEventListener('click',async e=>{
  if(b.id==='syncNow'){closeSheet();queueSync(10);return}
  if(b.id==='exportB')return exportFile();
  if(b.id==='swGo'){if(!confirmSwitch){confirmSwitch=true;b.textContent='再按一次確認切換';return}b.disabled=true;const m=await restore($('#swCode').value);if(m){$('#err').textContent=m;b.disabled=false;confirmSwitch=false;b.textContent='用這組恢復碼找回紀錄'}else{closeSheet();toast('已切換，紀錄已找回')}return}
+ if(b.dataset.sug){const f=$('#form');if(f?.elements.d)f.elements.d.value=b.dataset.sug;return}
  if(b.dataset.new)return openSheet(b.dataset.new);
  if(b.dataset.mode){modes[tab]=b.dataset.mode;try{localStorage.setItem('modes',JSON.stringify(modes))}catch{}render();return}
  if(b.dataset.month){mSel=b.dataset.month;render();return}

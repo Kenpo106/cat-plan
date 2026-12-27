@@ -148,3 +148,8 @@ header .wrap{padding-top:calc(26px + env(safe-area-inset-top))}
 .setbox .file{position:relative;overflow:hidden}
 .setbox .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .sync{font-size:13px;color:var(--mute)}
+
+.todo-box{display:grid;gap:2px;width:100%;text-align:start;border:0;border-radius:20px;padding:12px 16px;margin:12px 0 4px;background:#fbf1da;color:#8a6414;font-size:14px}
+.todo-box b{font-size:16px}
+.tag.todo{background:#fbf1da;color:#8a6414}
+.vbars{overflow-x:auto;grid-auto-columns:minmax(48px,1fr);scrollbar-width:none}
