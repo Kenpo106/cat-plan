@@ -24,7 +24,7 @@ header .wrap{display:flex;align-items:center;gap:14px;padding-block:26px 44px}
 h1{margin:0;font-size:30px;line-height:1.1;font-weight:700;letter-spacing:.02em}
 .sub{margin:6px 0 0;font-size:14px;color:var(--mute)}
 .edit{flex:none;border:0;background:var(--panel);color:var(--brand);border-radius:999px;min-height:44px;padding:0 18px;font-size:14px;font-weight:700;box-shadow:var(--sh)}
-.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:-28px}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:-28px}
 .quick button{border:0;border-radius:26px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:16px;font-weight:700;background:var(--panel);box-shadow:var(--sh)}
 .quick svg{width:46px;height:46px;padding:9px;border-radius:50%}
 .q-w{color:var(--w)}.q-w svg{background:var(--wt)}.q-c{color:var(--c)}.q-c svg{background:var(--ct)}.q-m{color:var(--m)}.q-m svg{background:var(--mt)}
@@ -153,3 +153,8 @@ header .wrap{padding-top:calc(26px + env(safe-area-inset-top))}
 .todo-box b{font-size:16px}
 .tag.todo{background:#fbf1da;color:#8a6414}
 .vbars{overflow-x:auto;grid-auto-columns:minmax(48px,1fr);scrollbar-width:none}
+
+.q-v{color:var(--teal)}.q-v svg{background:#e6efe2}
+.quick button{min-height:96px;font-size:15px}
+@media(max-width:380px){.quick{gap:7px}.quick button{border-radius:20px}.quick svg{width:40px;height:40px}}
+.tabs button{font-size:14px;padding:0 2px}

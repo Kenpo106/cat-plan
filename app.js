@@ -13,8 +13,9 @@ const daysTo=s=>Math.round((new Date(s+'T00:00')-new Date(todayS()+'T00:00'))/86
 /* 成貓一般參考體重（公斤），僅供參考 */
 const BR=[['米克斯（混種）',3,5.5],['玳瑁貓（毛色，用一般家貓範圍）',3,5.5],['英國短毛貓',4,8],['美國短毛貓',3.5,7],['蘇格蘭摺耳貓',2.7,6],['布偶貓',4.5,9],['波斯貓',3,5.5],['異國短毛貓（加菲貓）',3,6],['曼赤肯（短腿貓）',2.2,4],['緬因貓',4.5,11],['俄羅斯藍貓',3,5.5],['暹羅貓',2.5,5.5],['孟加拉貓',3.5,7],['阿比西尼亞貓',3,5],['挪威森林貓',4,9],['伯曼貓',3,6],['喜馬拉雅貓',3,5.5],['德文捲毛貓',2.5,4.5],['斯芬克斯（無毛貓）',3,5.5],['土耳其安哥拉貓',2.5,5],['其他',0,0]];
 const AMT=['整罐','半罐','幾口','沒吃'],LIKE=['愛吃','可以','不愛','不吃'],ADD=['益生菌','磷蝦油'],CAT=['食物','砂','用品','醫療','美容','其他'];
+const REASON=['看醫生','疫苗','結紮','血檢','換藥','驅蟲','晶片','藥品','其他'];
 const KIND=['疫苗','體內驅蟲','體外驅蟲','其他'],EVERY=[['1 個月',1],['3 個月',3],['半年',6],['1 年',12],['不重複',0]];
-const S={cats:[],w:[],c:[],m:[],r:[]};
+const S={cats:[],w:[],c:[],m:[],r:[],v:[]};
 let tab='w',sheet=null,lastDel=null,toastTimer=0,cur=null;
 try{cur=localStorage.getItem('cat')}catch{}
 
@@ -102,9 +103,9 @@ function viewC(){
 }
 const paid=x=>num(x.price)-num(x.disc);
 const CATC={食物:'var(--c)',砂:'var(--w)',用品:'var(--m)',醫療:'var(--teal)',美容:'#d9a5a0',其他:'var(--gray)'};
-const mRow=x=>`<button type="button" class="row" data-k="m" data-id="${esc(x.id)}"><div class="main"><div class="t">${esc(x.item)}</div><div class="s"><span class="tag">${esc(x.cat||'其他')}</span>${x.d?esc(md(x.d)):`<span class="tag todo">待補日期</span>${esc(x.hint||'')}`}${x.note?' — '+esc(x.note):''}</div></div><div class="amt">${money(paid(x))}${num(x.disc)?`<s>${money(num(x.price))}</s>`:''}</div></button>`;
+const mRow=x=>`<button type="button" class="row" data-k="${x._v?'v':'m'}" data-id="${esc(x.id)}"><div class="main"><div class="t">${esc(x.item)}</div><div class="s"><span class="tag">${esc(x.cat||'其他')}</span>${x.d?esc(md(x.d)):`<span class="tag todo">待補日期</span>${esc(x.hint||'')}`}${x.note?' — '+esc(x.note):''}</div></div><div class="amt">${money(paid(x))}${num(x.disc)?`<s>${money(num(x.price))}</s>`:''}</div></button>`;
 function viewM(){
- const all=mine('m');if(!all.length)return'<p class="empty">還沒有花費紀錄，按上面的「花費」開始記。</p>';
+ const all=[...mine('m'),...mine('v').map(x=>({...x,item:'就醫：'+vTitle(x)+(x.hosp?' · '+x.hosp:''),cat:'醫療',_v:1}))];if(!all.length)return'<p class="empty">還沒有花費紀錄，按上面的「花費」開始記。</p>';
  const l=all.filter(x=>x.d),todo=all.filter(x=>!x.d),todoSum=todo.reduce((a,x)=>a+paid(x),0);
  const mon={};l.forEach(x=>{const k=x.d.slice(0,7);(mon[k]=mon[k]||[]).push(x)});
  const keys=Object.keys(mon).sort().reverse(),tot=k=>mon[k].reduce((a,x)=>a+paid(x),0);
@@ -122,6 +123,22 @@ function viewM(){
  <p class="range" style="text-align:center">點長條可以切換月份（可左右滑），明細在「列表」</p>
  <div class="split">${donut(parts,ml(sel),'分類')}${legend(parts)}</div>`;
 }
+const vTitle=x=>(x.rs||[]).join('、')||'就醫';
+const vRow=x=>`<button type="button" class="row" data-k="v" data-id="${esc(x.id)}"><div class="main"><div class="t">${esc(vTitle(x))}${x.hosp?' · '+esc(x.hosp):''}</div><div class="s">${x.d?esc(md(x.d)):`<span class="tag todo">待補日期</span>${esc(x.hint||'')}`}${x.note?' — '+esc(x.note):''}</div></div><div class="amt" style="color:var(--teal)">${money(paid(x))}${num(x.disc)?`<s>${money(num(x.price))}</s>`:''}</div></button>`;
+const RC={看醫生:'var(--teal)',疫苗:'var(--w)',血檢:'var(--c)',結紮:'var(--m)',換藥:'#d9a5a0',驅蟲:'#a7b8d9',晶片:'#c9b28a',藥品:'#b3a6c9',其他:'var(--gray)'};
+function viewV(){
+ const all=mine('v');if(!all.length)return'<p class="empty">還沒有就醫紀錄，按上面的「就醫」開始記。</p>';
+ const dated=all.filter(x=>x.d).sort((a,b)=>b.d.localeCompare(a.d)),todo=all.filter(x=>!x.d),sum=all.reduce((a,x)=>a+paid(x),0);
+ const todoBox=todo.length?`<button type="button" class="todo-box" data-mode="list"><b>${todo.length} 筆待補日期</b><span>點這裡到列表補上</span></button>`:'';
+ if(!isChart()){const yr={};dated.forEach(x=>(yr[x.d.slice(0,4)]=yr[x.d.slice(0,4)]||[]).push(x));
+  return modeBar()+(todo.length?`<h3>待補日期 · ${todo.length} 筆</h3>${todo.map(vRow).join('')}`:'')+Object.keys(yr).sort().reverse().map(y=>`<h3>${y} 年 · ${yr[y].length} 次 · 共 ${money(yr[y].reduce((a,x)=>a+paid(x),0))}</h3>${yr[y].map(vRow).join('')}`).join('')}
+ const last=dated[0];
+ const parts=REASON.map(k=>{const v=all.filter(x=>((x.rs&&x.rs.length?x.rs:['其他'])[0])===k).reduce((a,x)=>a+paid(x),0);return{label:k,v,color:RC[k],show:money(v)}});
+ return modeBar()+todoBox+`<div class="stats"><div><span>就醫次數</span><b style="color:var(--teal)">${all.length}</b><small>次</small></div><div><span>總花費</span><b style="color:var(--teal);font-size:18px">${money(sum)}</b><small>已算進花費</small></div><div><span>上次就醫</span><b style="color:var(--teal);font-size:18px">${last?esc(md(last.d)):'—'}</b><small>${last?esc(vTitle(last)):'還沒有日期'}</small></div></div>
+ <div class="split">${donut(parts,money(sum),'依原因')}${legend(parts)}</div>
+ <p class="range" style="text-align:center">一筆有好幾個原因時，算在第一個原因</p>
+ ${dated.length?`<h3>最近就醫</h3>${dated.slice(0,5).map(vRow).join('')}`:''}`;
+}
 function viewR(){
  const l=mine('r').sort((a,b)=>(a.next||'9').localeCompare(b.next||'9'));
  const add=`<button type="button" class="addcare" data-new="r">＋ 新增疫苗或驅蟲提醒</button>`;
@@ -135,7 +152,7 @@ function viewR(){
 function render(){
  renderTop();renderDue();
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===tab));
- $('#view').innerHTML=({w:viewW,c:viewC,m:viewM,r:viewR})[tab]();
+ $('#view').innerHTML=({w:viewW,c:viewC,m:viewM,r:viewR,v:viewV})[tab]();
  if(tab==='w')drawChart();
  const vb=$('#vbars');if(vb)vb.scrollLeft=vb.scrollWidth;
 }
@@ -152,10 +169,17 @@ function formHTML(k,v){
  <fieldset><legend>加了</legend>${opts('add',ADD,v.add,1)}</fieldset>
  <div class="two"><label class="l">日期<input type="date" name="d" value="${esc(v.d||'')}"></label><label class="l">備註<input name="note" value="${esc(v.note||'')}" placeholder="例如 吃很慢"></label></div>`}
  if(k==='m')return`<label class="l">品項<input name="item" value="${esc(v.item||'')}" placeholder="例如 木薯砂 ×2" autocomplete="off"></label>
- <fieldset><legend>分類</legend>${opts('cat',CAT,v.cat||'食物')}</fieldset>
+ <fieldset><legend>分類</legend>${opts('cat',CAT.filter(c=>c!=='醫療'||v.cat==='醫療'),v.cat||'食物')}</fieldset><p class="hint">看醫生、疫苗這類請記在「就醫」，金額會自動算進花費。</p>
  <div class="two"><label class="l">金額<input type="number" name="price" inputmode="decimal" min="0" value="${esc(v.price??'')}" placeholder="原價"></label><label class="l">折扣<input type="number" name="disc" inputmode="decimal" min="0" value="${esc(v.disc||'')}" placeholder="沒有可空白"></label></div>
  <div class="two"><label class="l">日期<input type="date" name="d" value="${esc(v.d||'')}"></label><label class="l">備註<input name="note" value="${esc(v.note||'')}"></label></div>
  ${v.d?'':`<p class="hint">不知道日期可以先空著，會放在「待補日期」。${v.hint?esc(v.hint):''}</p>${(v.sug||[]).length?`<div class="chips">${v.sug.map(x=>`<button type="button" class="chip" data-sug="${esc(x)}">用 ${esc(x.replace(/-/g,'/'))}</button>`).join('')}</div>`:''}`}`;
+ if(k==='v'){const hs=[...new Set(mine('v').map(x=>x.hosp).filter(Boolean))];
+ return`<fieldset><legend>原因（可複選）</legend>${opts('rs',REASON,v.rs||[],1)}</fieldset>
+ <label class="l">醫院<input name="hosp" list="hosps" value="${esc(v.hosp||'')}" placeholder="例如 ○○動物醫院" autocomplete="off"><datalist id="hosps">${hs.map(n=>`<option value="${esc(n)}">`).join('')}</datalist></label>
+ <div class="two"><label class="l">金額<input type="number" name="price" inputmode="decimal" min="0" value="${esc(v.price??'')}"></label><label class="l">折扣<input type="number" name="disc" inputmode="decimal" min="0" value="${esc(v.disc||'')}" placeholder="沒有可空白"></label></div>
+ <label class="l">日期<input type="date" name="d" value="${esc(v.d||'')}"></label>
+ ${v.d?'':`<p class="hint">不知道日期可以先空著，會放在「待補日期」。${v.hint?esc(v.hint):''}</p>${(v.sug||[]).length?`<div class="chips">${v.sug.map(x=>`<button type="button" class="chip" data-sug="${esc(x)}">用 ${esc(x.replace(/-/g,'/'))}</button>`).join('')}</div>`:''}`}
+ <label class="l">備註<input name="note" value="${esc(v.note||'')}" placeholder="例如 結紮、醫生說的話"></label>`}
  if(k==='r')return`<fieldset><legend>類型</legend>${opts('kind',KIND,v.kind||'疫苗')}</fieldset>
  <label class="l">名稱<input name="name" value="${esc(v.name||'')}" placeholder="例如 三合一疫苗" autocomplete="off"></label>
  <fieldset><legend>多久一次</legend>${opts('every',EVERY,v.every??12)}</fieldset>
@@ -170,7 +194,7 @@ function formHTML(k,v){
  ${v.isNew?'':`<button type="button" class="link" id="addCat">＋ 新增另一隻貓</button>`}
  ${!v.isNew&&many&&!hasRec?'<button type="button" class="link" id="delCat" style="color:#c0392b">刪除這隻貓</button>':''}`;
 }
-const TITLE={w:'體重',c:'罐頭',m:'花費',r:'提醒',p:'貓咪檔案'};
+const TITLE={w:'體重',c:'罐頭',m:'花費',r:'提醒',v:'就醫',p:'貓咪檔案'};
 function openSheet(k,id,vals){
  let old=null,v;
  if(k==='p'){const c=id?S.cats.find(x=>x.id===id):null,base=id==='new'?{isNew:1}:{...(c||curCat())};v=vals?{...base,...vals}:base;sheet={k,id:id==='new'?newId():(c||curCat()).id,isNew:id==='new'||v.isNew}}
@@ -191,6 +215,7 @@ function clean(k,o){
  if(k==='w'){const kg=num(o.kg);if(!o.d)return'請填日期';if(!(kg>0&&kg<30))return'請填體重（公斤）';return{d:o.d,t:o.t||'',kg:Math.round(kg*100)/100}}
  if(k==='c'){if(!o.name)return'請填品牌口味';return{d:o.d||'',name:o.name,amt:o.amt||'',like:o.like||'',add:o.add||[],note:o.note||''}}
  if(k==='m'){if(!o.item)return'請填品項';if(!(num(o.price)>0))return'請填金額';return{d:o.d||'',item:o.item,cat:o.cat||'其他',price:num(o.price),disc:num(o.disc),note:o.note||''}}
+ if(k==='v'){if(!(num(o.price)>=0)||o.price==='')return'請填金額';return{d:o.d||'',rs:o.rs||[],hosp:o.hosp||'',price:num(o.price),disc:num(o.disc),note:o.note||''}}
  if(k==='r'){if(!o.name&&!o.kind)return'請填名稱';const every=num(o.every);return{kind:o.kind||'其他',name:o.name||'',every,last:o.last||'',next:o.next||addMonths(o.last,every),note:o.note||''}}
  return{name:o.name||'',bday:o.bday||'',breed:o.breed||''};
 }
@@ -199,7 +224,7 @@ function save(e){
  e.preventDefault();if(!sheet||sheet.k==='set')return;const{k,id}=sheet,r=clean(k,readForm());
  if(typeof r==='string'){$('#err').textContent=r;return}
  if(k==='p'){const old=S.cats.find(x=>x.id===id);r.n=old?.n??(S.cats.length?Date.now():0);const isNew=sheet.isNew;closeSheet();put('cats',id,r);if(isNew)setCur(id)}
- else{const old=id&&S[k].find(x=>x.id===id);r.pet=old?.pet||curId();if(k==='m'&&!r.d&&old){if(old.hint)r.hint=old.hint;if(old.sug)r.sug=old.sug}if(k==='c')r.n=old?.n??Date.now();closeSheet();put(k,id||newId(),r);if(tab!==k){tab=k;render()}}
+ else{const old=id&&S[k].find(x=>x.id===id);r.pet=old?.pet||curId();if((k==='m'||k==='v')&&!r.d&&old){if(old.hint)r.hint=old.hint;if(old.sug)r.sug=old.sug}if(k==='c')r.n=old?.n??Date.now();closeSheet();put(k,id||newId(),r);if(tab!==k){tab=k;render()}}
  toast('已儲存');
 }
 function doneR(){
@@ -219,13 +244,16 @@ function toast(t,undo){$('#toastT').textContent=t;$('#undo').hidden=!undo;$('#to
 /* ---------- local data + cloud backup ---------- */
 const LS='catlog.v1',Cloud=window.CatCloud;
 let meta={code:'',rev:0,synced:0,dirty:false},syncT=0,syncing=false,confirmSwitch=false;
-const snapshot=()=>({cats:S.cats,w:S.w,c:S.c,m:S.m,r:S.r});
+const snapshot=()=>({cats:S.cats,w:S.w,c:S.c,m:S.m,r:S.r,v:S.v});
 const clean1=a=>Array.isArray(a)?a.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&x.id.length<80):[];
-function loadInto(d){for(const k of['cats','w','c','m','r'])S[k]=clean1(d?.[k])}
+const guessReason=t=>{const r=[];for(const[k,re]of[['看醫生',/看醫生|看診|門診/],['疫苗',/疫苗|預防針/],['結紮',/結紮/],['血檢',/血檢/],['換藥',/換藥/],['驅蟲',/驅蟲/],['晶片',/晶片/],['藥品',/(^|[^換])藥|針筒|頭套/]])if(re.test(t))r.push(k);return r.length?r:['其他']};
+/* 舊的「醫療」花費搬到就醫，同一個 id，金額只算一次 */
+function migrate(){let n=0;const keep=[];for(const x of S.m){if(x.cat==='醫療'){const{cat:_,item,...rest}=x;if(!S.v.some(y=>y.id===x.id))S.v.push({...rest,rs:guessReason(item||''),hosp:'',note:[item,x.note].filter(Boolean).join('；')});n++}else keep.push(x)}if(n)S.m=keep;return n}
+function loadInto(d){for(const k of['cats','w','c','m','r','v'])S[k]=clean1(d?.[k]);return migrate()}
 function mergeIn(d,remap){
  let n=0;const ids=new Set(S.cats.map(c=>c.id));
- for(const k of['cats','w','c','m','r'])for(const x of clean1(d?.[k])){const o={...x};if(remap&&k!=='cats'&&!ids.has(o.pet||'c1')&&!clean1(d?.cats).some(c=>c.id===(o.pet||'c1')))o.pet=curId();const i=S[k].findIndex(y=>y.id===o.id);if(i<0){S[k].push(o);n++}else S[k][i]=o}
- return n;
+ for(const k of['cats','w','c','m','r','v'])for(const x of clean1(d?.[k])){const o={...x};if(remap&&k!=='cats'&&!ids.has(o.pet||'c1')&&!clean1(d?.cats).some(c=>c.id===(o.pet||'c1')))o.pet=curId();const i=S[k].findIndex(y=>y.id===o.id);if(i<0){S[k].push(o);n++}else S[k][i]=o}
+ migrate();return n;
 }
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({meta,data:snapshot()}));return true}catch{toast('這支手機的空間不足，存不進去');return false}}
 function commit(){meta.rev=Date.now();meta.dirty=true;saveLocal();render();queueSync()}
@@ -241,7 +269,7 @@ async function syncNow(){
  try{
   const remote=await Cloud.get(meta.code);
   if(remote&&remote.rev>meta.rev){
-   if(meta.dirty)mergeIn(remote.data);else{loadInto(remote.data);meta.rev=remote.rev}
+   if(meta.dirty)mergeIn(remote.data);else{const mg=loadInto(remote.data);meta.rev=remote.rev;if(mg){meta.rev=Date.now();meta.dirty=true}}
   }
   if(meta.dirty||!remote||remote.rev<meta.rev){const rev=meta.rev;await Cloud.put(meta.code,snapshot(),rev);if(meta.rev===rev)meta.dirty=false}
   meta.synced=Date.now();saveLocal();render();setStatus('');
@@ -269,7 +297,7 @@ let pending='';
 async function restore(code,inSettings){
  const c=Cloud.normalize(code);if(c.length!==20)return'恢復碼是 20 個字，請再檢查一次';
  try{const remote=await Cloud.get(c);if(!remote)return'找不到這組恢復碼的紀錄，請確認有沒有打錯';
-  loadInto(remote.data);meta={code:c,rev:remote.rev,synced:Date.now(),dirty:false};cur=null;saveLocal();render();setStatus('');return''}
+  const mg=loadInto(remote.data);meta={code:c,rev:mg?Date.now():remote.rev,synced:Date.now(),dirty:!!mg};cur=null;saveLocal();render();setStatus('');if(mg)queueSync();return''}
  catch{return'現在連不到雲端，請確認網路後再試一次'}
 }
 
@@ -364,7 +392,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet)closeSheet()}
 if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(tab==='w')drawChart()});ro.observe(document.body)}
 
 /* ---------- start ---------- */
-try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){loadInto(j.data);meta={...meta,...j.meta}}}catch{}
+let mg0=0;try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){mg0=loadInto(j.data);meta={...meta,...j.meta}}}catch{}
+if(mg0){meta.rev=Date.now();meta.dirty=true;saveLocal()}
 render();
 if(!meta.code)welcome('start');else queueSync(50);
 let gp=null;try{gp=localStorage.getItem(GP);localStorage.removeItem(GP)}catch{}
