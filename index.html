@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>貓咪紀錄</title>
+<meta name="description" content="簡單好用的貓咪日常紀錄：體重、罐頭、花費和疫苗驅蟲提醒，不用登入。">
+<meta name="theme-color" content="#eadcc9">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="貓咪紀錄">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Quicksand:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap">
+<svg class="face" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 8l12 12a24 24 0 0 1 20 0L54 8l2 26a24 22 0 1 1-48 0z" fill="currentColor" opacity=".95"/><circle cx="23" cy="36" r="3.4" fill="var(--panel)"/><circle cx="41" cy="36" r="3.4" fill="var(--panel)"/><path d="M29 44l3 3 3-3z" fill="var(--panel)"/><ellipse cx="18" cy="44" rx="3" ry="1.8" fill="#fff" opacity=".45"/><ellipse cx="46" cy="44" rx="3" ry="1.8" fill="#fff" opacity=".45"/></svg>
+<div class="who"><h1 id="name">我的貓咪</h1><p class="sub" id="sub">點右邊設定名字、生日和品種</p><div class="pets" id="pets" hidden></div></div>
+<div class="hbtn"><button class="edit" id="editP" type="button">編輯</button><button class="edit gear" id="openSet" type="button" aria-label="設定與備份"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+</div></header>
+<div class="wrap">
+<div class="quick">
+<button class="q-w" type="button" data-new="w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="15" rx="4"/><path d="M8 11a4 4 0 0 1 8 0M12 11l2-2"/></svg>體重</button>
+<button class="q-c" type="button" data-new="c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="7" rx="8" ry="3"/><path d="M4 7v9c0 1.7 3.6 3 8 3s8-1.3 8-3V7"/></svg>罐頭</button>
+<button class="q-m" type="button" data-new="m"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>花費</button>
+</div>
+<p class="status" id="status"></p>
+<div class="due" id="due"></div>
+<nav class="tabs" role="tablist">
+<button type="button" role="tab" data-tab="w" aria-selected="true">體重</button>
+<button type="button" role="tab" data-tab="c" aria-selected="false">罐頭</button>
+<button type="button" role="tab" data-tab="m" aria-selected="false">花費</button>
+<button type="button" role="tab" data-tab="r" aria-selected="false">提醒</button>
+</nav>
+<main id="view"></main>
+<p class="note">點任何一筆紀錄就能修改或刪除 ♡<br>資料存在這支手機，並用恢復碼備份到雲端</p>
+</div>
+<div class="veil" id="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT"><h2 id="sheetT"></h2><form class="f" id="form" novalidate></form></div></div>
+<div class="toast" id="toast" hidden><span id="toastT"></span><button type="button" id="undo" hidden>復原</button></div>
+<div class="welcome" id="welcome" hidden><div class="wbox">
+<svg class="face big-face" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 8l12 12a24 24 0 0 1 20 0L54 8l2 26a24 22 0 1 1-48 0z" fill="currentColor"/><circle cx="23" cy="36" r="3.4" fill="var(--panel)"/><circle cx="41" cy="36" r="3.4" fill="var(--panel)"/><path d="M29 44l3 3 3-3z" fill="var(--panel)"/></svg>
+<h2>貓咪紀錄</h2>
+<div id="wStep"></div>
+</div></div>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
