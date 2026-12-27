@@ -252,12 +252,12 @@ function welcome(step,msg){
  if(step==='code'){box.innerHTML=`<p>這是你的恢復碼</p><div class="code" id="codeT">${esc(prettyCode(meta.code||pending))}</div>
  <button type="button" class="btn alt" data-copy="1">複製恢復碼</button>
  <div class="warn">請截圖或存到備忘錄。換手機、清除瀏覽器資料時，要用這組恢復碼才能找回紀錄。別人拿到恢復碼也能看到你的紀錄，請不要外流。</div>
- <button type="button" class="btn" id="wGo">我存好了，開始使用</button>`;return}
+ <button type="button" class="btn" id="wGo">我存好了，開始使用</button><p class="hint">之後也可以在設定裡「用 Google 綁定」，換手機就不用記恢復碼。</p>`;return}
  if(step==='restore'){box.innerHTML=`<p>輸入之前存下的恢復碼</p><input type="text" id="wCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">
- <p class="err" id="wErr">${esc(msg||'')}</p><button type="button" class="btn" id="wRestore">找回紀錄</button><button type="button" class="btn alt" id="wBack">返回</button>`;setTimeout(()=>$('#wCode')?.focus(),60);return}
+ <p class="err" id="wErr">${esc(msg||'')}</p><button type="button" class="btn" id="wRestore">找回紀錄</button><button type="button" class="btn alt" id="wGoogle">改用 Google 找回</button><button type="button" class="btn alt" id="wBack">返回</button>`;setTimeout(()=>$('#wCode')?.focus(),60);return}
  box.innerHTML=`<p>記錄體重、罐頭、花費和疫苗驅蟲提醒。<br>不用註冊，打開就能用。</p>
  <button type="button" class="btn" id="wNew">開始使用</button>
- ${Cloud?.enabled?'<button type="button" class="btn alt" id="wHave">我有恢復碼</button>':''}`;
+ ${Cloud?.enabled?'<button type="button" class="btn alt" id="wHave">我有恢復碼</button><button type="button" class="btn alt" id="wGoogle">用 Google 找回</button>':''}`;
 }
 let pending='';
 async function restore(code,inSettings){
@@ -277,6 +277,7 @@ function openSet(){
  <button type="button" class="btn alt" data-copy="1">複製恢復碼</button>
  <p class="sync">${Cloud?.enabled?(last?`上次同步：${last.getMonth()+1}/${last.getDate()} ${p2(last.getHours())}:${p2(last.getMinutes())}`:'還沒同步過')+(meta.dirty?'（有還沒同步的修改）':''):'雲端備份還沒設定，資料只存在這支手機'}</p>
  ${Cloud?.enabled?'<button type="button" class="btn alt" id="syncNow">立即同步</button>':''}
+ ${Cloud?.enabled?`<h4>Google 綁定</h4>${meta.google?`<p class="sync">已綁定：${esc(meta.google)}。換手機時在開頭畫面按「用 Google 找回」就好。</p><button type="button" class="btn alt" id="gUnbind">解除 Google 綁定</button>`:`<p class="hint">綁定後換手機只要用 Google 登入就能找回，不用記恢復碼。恢復碼會存在雲端，網站管理者在後台看得到。</p><button type="button" class="btn alt" id="gBind">用 Google 綁定</button>`}`:''}
  <h4>備份檔</h4>
  <button type="button" class="btn alt" id="exportB">下載備份檔</button>
  <label class="btn alt file" style="display:grid;place-items:center">匯入備份檔<input type="file" id="importB" accept=".json,application/json"></label>
@@ -297,6 +298,24 @@ async function importFile(file){
  catch{const e=$('#err');if(e)e.textContent='這個檔案讀不出來，請選貓咪紀錄的備份檔'}
 }
 
+/* ---------- Google 綁定 ---------- */
+const GP='catlog.gpending';
+const gMsg=e=>e?.code==='auth/popup-closed-by-user'||e?.code==='auth/cancelled-popup-request'?'':e?.code==='auth/unauthorized-domain'?'這個網址還沒加進 Firebase 的授權網域':'Google 登入沒成功，請再試一次。若在主畫面 App 裡不行，請改用 Safari 或 Chrome 打開網站';
+async function gUser(mode){const g=await Cloud.google();try{localStorage.setItem(GP,mode)}catch{}const u=await g.signIn();if(u)try{localStorage.removeItem(GP)}catch{}return u}
+async function gDone(){try{(await Cloud.google()).signOut()}catch{}}
+async function doBind(u){await Cloud.setKey(u,meta.code);meta.google=u.email||'Google 帳號';saveLocal();gDone()}
+async function doUnbind(u){await Cloud.delKey(u);meta.google='';saveLocal();gDone()}
+async function doGRestore(u){const code=await Cloud.getKey(u);gDone();if(!code)return'這個 Google 帳號還沒綁定過，請改用恢復碼找回';const m=await restore(code);if(!m){meta.google=u.email||'Google 帳號';saveLocal()}return m}
+async function gFlow(mode,b){
+ const old=b?.textContent;if(b){b.disabled=true;b.textContent='Google 登入中…'}
+ try{const u=await gUser(mode);if(!u)return;
+  if(mode==='bind'){await doBind(u);closeSheet();toast('已用 Google 綁定')}
+  else if(mode==='unbind'){await doUnbind(u);closeSheet();toast('已解除 Google 綁定')}
+  else{const m=await doGRestore(u);if(m)welcome('restore',m);else{$('#welcome').hidden=true;toast('紀錄已找回')}}
+ }catch(e){try{localStorage.removeItem(GP)}catch{}const m=gMsg(e);if(mode==='restore'){if(m)welcome('restore',m)}else{const el=$('#err');if(el)el.textContent=m}}
+ finally{if(b&&b.isConnected){b.disabled=false;b.textContent=old}}
+}
+
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button,[data-k]');if(!b)return;
@@ -306,6 +325,9 @@ document.addEventListener('click',async e=>{
  if(b.id==='wBack')return welcome('start');
  if(b.id==='wGo'){meta={code:pending,rev:Date.now(),synced:0,dirty:true};saveLocal();$('#welcome').hidden=true;render();queueSync(100);return}
  if(b.id==='wRestore'){b.disabled=true;b.textContent='找回中…';const m=await restore($('#wCode').value);if(m){welcome('restore',m)}else{$('#welcome').hidden=true;toast('紀錄已找回')}return}
+ if(b.id==='wGoogle')return gFlow('restore',b);
+ if(b.id==='gBind')return gFlow('bind',b);
+ if(b.id==='gUnbind')return gFlow('unbind',b);
  if(b.id==='openSet')return openSet();
  if(b.id==='syncNow'){closeSheet();queueSync(10);return}
  if(b.id==='exportB')return exportFile();
@@ -338,5 +360,11 @@ if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(tab==='w')drawChar
 try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){loadInto(j.data);meta={...meta,...j.meta}}}catch{}
 render();
 if(!meta.code)welcome('start');else queueSync(50);
+let gp=null;try{gp=localStorage.getItem(GP);localStorage.removeItem(GP)}catch{}
+if(gp&&Cloud?.enabled)Cloud.google().then(g=>g.redirectResult()).then(async u=>{if(!u)return;
+ if(gp==='bind'&&meta.code){await doBind(u);toast('已用 Google 綁定')}
+ else if(gp==='unbind'){await doUnbind(u);toast('已解除 Google 綁定')}
+ else if(gp==='restore'){const m=await doGRestore(u);if(m)welcome('restore',m);else{$('#welcome').hidden=true;toast('紀錄已找回')}}
+}).catch(e=>{const m=gMsg(e);if(m)toast(m)});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
